@@ -102,7 +102,7 @@
     const { useState, useEffect } = React;
 
     // =========================================================================
-    // PERMANENT ASSETS REGISTRY (ROOT DIRECTORY — NO `images/` FOLDER)
+    // PERMANENT ASSETS REGISTRY (ROOT DIRECTORY — EXACT FILE FORMATS)
     // =========================================================================
     const ASSETS = {
       logo: 'cml-logo.png',
@@ -143,6 +143,33 @@
         'diya-manoj': 'diya-manoj.png',
         'jeffin-jobin': 'jeffin-jobin.png'
       }
+    };
+
+    const MARQUEE_STREAMS = {
+      en: [
+        'Syro-Malabar Catholic Church',
+        'Major Archdiocese of Ernakulam-Angamaly',
+        'Eparchy of Kothamangalam',
+        'St. Jude Syro-Malabar Catholic Church, Mekkadambu',
+        'Saint Jude, patron of hopeless cases, help us in our helplessness.',
+        'Holy Virgin Mary, Mother of God, intercede for us unceasingly with your Divine Son, Jesus.'
+      ],
+      ml: [
+        'സീറോ മലബാർ കത്തോലിക്കാ സഭ',
+        'എറണാകുളം - അങ്കമാലി അതിരൂപത',
+        'കോതമംഗലം രൂപത',
+        'വിശുദ്ധ യൂദാശ്ലീഹാ സീറോ മലബാർ കത്തോലിക്കാ ദേവാലയം, മേക്കടമ്പ്',
+        'അസാധ്യ കാര്യങ്ങളുടെ മധ്യസ്ഥനായ വിശുദ്ധ യൂദാശ്ലീഹായെ നിസ്സഹായാവസ്ഥയിൽ ഞങ്ങളെ സഹായിക്കേണമേ.',
+        'ദൈവമാതാവായ പരിശുദ്ധ കന്യകാ മറിയമേ, അങ്ങേ തിരുക്കുമാരനായ ഈശോയോട് ഞങ്ങൾക്കുവേണ്ടി നിരന്തരം മധ്യസ്ഥം വഹിക്കണമേ.'
+      ],
+      la: [
+        'Ecclesia Catholica Syro-Malabarensis',
+        'Archidioecesis Ernakulamensis-Angamaliensis',
+        'Eparchia Kothamangalamensis',
+        'Ecclesia Catholica Syro-Malabarensis Sancti Iudae Thaddaei, Mekkadambu',
+        'Sancte Iuda Thaddaee, patrone rerum impossibilium, adiuva nos in nostra impotentia.',
+        'Sancta Maria Virgo, Mater Dei, intercede pro nobis incessanter apud Filium tuum, Iesum.'
+      ]
     };
 
     // =========================================================================
@@ -210,7 +237,7 @@ Munneruvin`;
       en: {
         langLabel: 'English',
         marqueeText:
-          ' The Syro-Malabar Catholic Church  •   Archdiocese of Ernakulam-Angamaly  •  Diocese of Kothamangalam  •  St. Jude Syro-Malabar Catholic Church, Mekkadambu  •  St. Jude, Pray for Us  •  St. Mary's, Pray for Us',
+          'St. Jude Syro-Malabar Catholic Church, Mekkadambu  •  Diocese of Kothamangalam  •  The Syro-Malabar Catholic Church  •  St. Jude, Pray for Us',
         unitName: 'Cherupushpa Mission League, Mekkadambu Unit',
         churchName: 'St. Jude Syro-Malabar Catholic Church, Mekkadambu',
         dioceseName: 'The Syro-Malabar Catholic Church & Diocese of Kothamangalam',
@@ -505,7 +532,7 @@ Munneruvin`;
           glanceItems: [
             ['Name of Parish', 'St. Jude Syro-Malabar Catholic Church, Mekkadambu'],
             ['Location', 'Mekkadambu P.O., Muvattupuzha, Ernakulam District, Kerala'],
-            ['Established Year', '1998'],
+            ['Established Year', '1998 (For 43 families of the north-western region of Holy Magi Forane Parish, Muvattupuzha)'],
             ['Foundation & Blessing (1998)', 'Foundation Stone laid on 5 April 1998 by Msgr. Dr. Mathew Vellankal (Vicar) & Blessed on 15 November 1998 by Mar George Punnakottil (Bishop of Kothamangalam)'],
             ['Ecclesiastical Jurisdiction', 'Eparchy of Kothamangalam (The Syro-Malabar Catholic Church Rite)'],
             ['Patron Saint', 'St. Jude Thaddeus (Apostle of Hope)']
@@ -1013,7 +1040,7 @@ Munneruvin`;
       ml: {
         langLabel: 'മലയാളം',
         marqueeText:
-          'സീറോ-മലബാർ കത്തോലിക്കാ സഭ  •  എറണാകുളം-അങ്കമാലി അതിരൂപത  •  കോതമംഗലം രൂപത  •  വിശുദ്ധ യൂദാശ്ലീഹാ സീറോ-മലബാർ കത്തോലിക്കാ ദേവാലയം, മേക്കടമ്പ്  •  വിശുദ്ധ യൂദാശ്ലീഹായെ ഞങ്ങൾക്ക് വേണ്ടി അപേക്ഷിക്കേണമേ  •  പരിശുദ്ധ ദൈവമാതാവേ, ഞങ്ങൾക്ക് വേണ്ടി അപേക്ഷിക്കേണമേ',
+          'വിശുദ്ധ യൂദാശ്ലീഹാ സീറോ-മലബാർ കത്തോലിക്കാ ദേവാലയം, മേക്കടമ്പ്  •  കോതമംഗലം രൂപത  •  സീറോ-മലബാർ കത്തോലിക്കാ സഭ  •  വിശുദ്ധ യൂദാശ്ലീഹായെ ഞങ്ങൾക്ക് വേണ്ടി അപേക്ഷിക്കേണമേ',
         unitName: 'ചെറുപുഷ്പ മിഷൻ ലീഗ് മേക്കടമ്പ് ശാഖ',
         churchName: 'വിശുദ്ധ യൂദാശ്ലീഹാ സീറോ-മലബാർ കത്തോലിക്കാ ദേവാലയം, മേക്കടമ്പ്',
         dioceseName: 'സീറോ-മലബാർ കത്തോലിക്കാ സഭ • കോതമംഗലം രൂപത',
@@ -1088,7 +1115,7 @@ Munneruvin`;
           historyCards: [
             {
               heading: 'സ്ഥാപകർ',
-              body: 'ഭരണങ്ങാനം ഇടവക സഹവികാരിയായിരുന്ന ബഹു. ജോസഫ് മാലിപ്പറമ്പിൽ അച്ചനും പി. സി. എബ്രഹാം പല്ലാട്ടുകുന്നേൽ (കുഞ്ഞേട്ടൻ) ചേർന്നാണ് സംഘടനയ്ക്ക് രൂപം നൽകിയത്.'
+              body: 'ഭരണങ്ങാനം ഇടവക സഹവികാരിയായിരുന്ന ബഹു. ജോസഫ് മാലിപ്പറമ്പിൽ അച്ചനും പി. സി. എബ്രഹാം പള്ളത്തുകുന്നേലും (കുഞ്ഞേട്ടൻ) ചേർന്നാണ് സംഘടനയ്ക്ക് രൂപം നൽകിയത്.'
             },
             {
               heading: 'സഭാധികാരികളുടെ ആശീർവാദം',
@@ -1113,7 +1140,7 @@ Munneruvin`;
             },
             {
               tag: 'സ്ഥാപക നേതാവ്',
-              name: 'ശ്രീ. പി. സി. എബ്രഹാം പല്ലാട്ടുകുന്നേൽ (കുഞ്ഞേട്ടൻ)',
+              name: 'ശ്രീ. പി. സി. എബ്രഹാം പള്ളത്തുകുന്നേൽ (കുഞ്ഞേട്ടൻ)',
               rows: [
                 ['ജനനം', '1925'],
                 ['മരണം', '2009 ഓഗസ്റ്റ് 11'],
@@ -1308,7 +1335,7 @@ Munneruvin`;
           glanceItems: [
             ['ദേവാലയത്തിന്റെ പേര്', 'വിശുദ്ധ യൂദാശ്ലീഹാ സീറോ-മലബാർ കത്തോലിക്കാ ദേവാലയം, മേക്കടമ്പ്'],
             ['സ്ഥലം', 'മേക്കടമ്പ് പി.ഒ., മൂവാറ്റുപുഴ, എറണാകുളം ജില്ല, കേരളം'],
-            ['സ്ഥാപിത വർഷം', '1998'],
+            ['സ്ഥാപിത വർഷം', '1998 (മൂവാറ്റുപുഴ ഹോളി മാഗി ഫൊറോന ഇടവകയുടെ വടക്കുപടിഞ്ഞാറു ഭാഗത്തുള്ള 43 കുടുംബങ്ങൾക്കായി സ്ഥാപിതം)'],
             ['ശിലാസ്ഥാപനവും കൂദാശയും (1998)', '1998 ഏപ്രിൽ 5-ന് വികാരി മോൺ. ഡോ. മാത്യു വെള്ളാങ്കൽ ശിലാസ്ഥാപനം നടത്തി; 1998 നവംബർ 15-ന് കോതമംഗലം രൂപതാധ്യക്ഷൻ മാർ ജോർജ് പുന്നക്കോട്ടിൽ പിതാവ് ദേവാലയം ആശീർവദിച്ചു'],
             ['രൂപത', 'കോതമംഗലം രൂപത (സീറോ-മലബാർ കത്തോലിക്കാ സഭ)'],
             ['ഇടവക മധ്യസ്ഥൻ', 'അസാധ്യ കാര്യങ്ങളുടെ മധ്യസ്ഥനായ വിശുദ്ധ യൂദാശ്ലീഹാ']
@@ -1500,7 +1527,7 @@ Munneruvin`;
             },
             {
               id: 'talfa-agustin',
-              name: 'ടാൽഫ അഗസ്റ്റിൻ',
+              name: 'താൽഫ അഗസ്റ്റിൻ',
               position: 'ജോയിന്റ് സെക്രട്ടറി — ചെറുപുഷ്പ മിഷൻ ലീഗ് മേക്കടമ്പ് ശാഖ',
               description: 'സെക്രട്ടറിയെ സഹായിച്ചുകൊണ്ട് പരിപാടികളുടെ ഏകോപനവും രേഖപ്പെടുത്തലും നിർവ്വഹിക്കുന്നു.'
             },
@@ -3447,18 +3474,34 @@ Munneruvin`;
       const activeNavItem = t.nav.find((n) => n.id === activeTab) || t.nav[0];
       const activeIdx = t.nav.findIndex((n) => n.id === activeTab);
 
+      // Alternating stream: English -> Latin -> English -> Latin (when lang === 'en')
+      // or Malayalam -> Latin -> Malayalam -> Latin (when lang === 'ml')
+      const primaryMarqueeItems = lang === 'ml' ? MARQUEE_STREAMS.ml : MARQUEE_STREAMS.en;
+      const latinMarqueeItems = MARQUEE_STREAMS.la;
+      const singleCycleItems = [
+        ...primaryMarqueeItems.map((text) => ({ text, isLatin: false })),
+        ...latinMarqueeItems.map((text) => ({ text, isLatin: true }))
+      ];
+      // Duplicate the exact cycle twice so -50% CSS translate loops seamlessly: Primary -> Latin -> Primary -> Latin
+      const marqueeSequence = [...singleCycleItems, ...singleCycleItems];
+
       return (
         <div className="min-h-screen flex flex-col bg-alabaster sanctuary-mesh text-charcoal">
           {/* Top Continuous Single-Direction Scrolling Marquee + Language Switcher */}
           <div className="bg-gradient-to-r from-crimsonDeep via-[#5A1125] to-sapphire text-white text-xs border-b border-antiqueGold/35">
             <div className="max-w-7xl mx-auto px-3 sm:px-6 py-2 flex items-center justify-between gap-3">
-              {/* Continuous Single-Direction Moving Marquee */}
+              {/* Continuous Single-Direction Moving Marquee (Primary -> Latin -> Primary -> Latin) */}
               <div className="marquee-wrapper flex-1 overflow-hidden relative py-0.5">
                 <div className="marquee-track">
-                  {[0, 1, 2, 3].map((idx) => (
-                    <span key={idx} className="inline-flex items-center gap-3 pr-12 whitespace-nowrap font-medium text-goldSoft">
+                  {marqueeSequence.map((item, idx) => (
+                    <span
+                      key={idx}
+                      className={`inline-flex items-center gap-3 pr-10 whitespace-nowrap font-medium ${
+                        item.isLatin ? 'italic text-amber-200/95 font-serif text-[13px]' : 'text-goldSoft'
+                      }`}
+                    >
                       <SacredCross className="w-3.5 h-3.5 text-antiqueGold shrink-0" />
-                      <span>{t.marqueeText}</span>
+                      <span>{item.text}</span>
                     </span>
                   ))}
                 </div>
