@@ -98,11 +98,32 @@
   <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 
+  <!-- Firebase Modular SDKs for Real-Time Admin & Member Tracking -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, collection, addDoc, onSnapshot, deleteDoc, doc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    window.__CML_FIREBASE__ = {
+      initializeApp,
+      getAuth,
+      signInAnonymously,
+      signInWithCustomToken,
+      getFirestore,
+      collection,
+      addDoc,
+      onSnapshot,
+      deleteDoc,
+      doc
+    };
+    window.dispatchEvent(new Event('cml-firebase-ready'));
+  </script>
+
   <script type="text/babel">
     const { useState, useEffect } = React;
 
     // =========================================================================
-    // PERMANENT ASSETS REGISTRY (ROOT DIRECTORY — EXACT FILE FORMATS)
+    // PERMANENT ASSETS REGISTRY (ROOT DIRECTORY — EXACT 29 FILE FORMATS)
     // =========================================================================
     const ASSETS = {
       logo: 'cml-logo.png',
@@ -213,13 +234,47 @@ Munneruvin
 Munneruvin`;
 
     // =========================================================================
+    // HELPER FUNCTIONS FOR MEMBER LOGIN & CODES
+    // =========================================================================
+    function isValidDobPassword(value) {
+      const cleaned = (value || '').trim();
+      const match = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(cleaned);
+      if (!match) return false;
+      const month = parseInt(match[1], 10);
+      const day = parseInt(match[2], 10);
+      const year = parseInt(match[3], 10);
+      if (month < 1 || month > 12) return false;
+      if (day < 1 || day > 31) return false;
+      if (year < 1920 || year > 2026) return false;
+      const dt = new Date(year, month - 1, day);
+      return (
+        dt.getFullYear() === year &&
+        dt.getMonth() === month - 1 &&
+        dt.getDate() === day
+      );
+    }
+
+    function generateMemberCodes(name, dob) {
+      const cleanName = (name || 'CML').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+      const prefix = (cleanName.slice(0, 3) || 'CML').padEnd(3, 'X');
+      const digits = (dob || '').replace(/\./g, '');
+      let hash = 0;
+      const seed = `${cleanName}-${digits}`;
+      for (let i = 0; i < seed.length; i++) {
+        hash = (hash * 31 + seed.charCodeAt(i)) % 9000 + 1000;
+      }
+      return {
+        regCode: `CML046-REG-${prefix}-${digits.slice(0, 4)}-${hash}`,
+        loginCode: `CML046-LOG-${digits.slice(4)}-${hash}`
+      };
+    }
+
+    // =========================================================================
     // STRICTLY SEPARATED BILINGUAL CONTENT DICTIONARY (100% EN / 100% ML)
     // =========================================================================
     const CONTENT = {
       en: {
         langLabel: 'English',
-        marqueeText:
-          'St. Jude Syro-Malabar Catholic Church, Mekkadambu  •  Diocese of Kothamangalam  •  The Syro-Malabar Catholic Church  •  St. Jude, Pray for Us',
         unitName: 'Cherupushpa Mission League, Mekkadambu Unit',
         churchName: 'St. Jude Syro-Malabar Catholic Church, Mekkadambu',
         dioceseName: 'The Syro-Malabar Catholic Church & Diocese of Kothamangalam',
@@ -571,10 +626,10 @@ Munneruvin`;
           bishopName: 'Mar George Madathikandathil (Bishop)',
           emeritusLabel: 'Bishop Emeritus',
           emeritusName: 'Mar George Punnakottil (Bishop Emeritus)',
-          curiaTitle: 'Eparchial Curia & Monsignors',
+          curiaTitle: 'Eparchial Curia & Syncelli',
           curiaList: [
             ['Protosyncellus (Vicar General)', 'Msgr. Pius Malekandathil'],
-            ['Syncellus', 'Msgr. Vincent Nedungattu'],
+            ['Syncellus', 'Very Rev. Fr. Vincent Nedungattu'],
             ['Syncellus', 'Very Rev. Fr. Kuriakose Kodakallil']
           ],
           foraneAdminTitle: '2. Forane Administration (Holy Magi Forane Church, Muvattupuzha)',
@@ -823,7 +878,87 @@ Munneruvin`;
           title: 'Chronicles',
           subtitle: 'Gallery & Media Hub — Cherupushpa Mission League (CML) & St. Jude Syro-Malabar Catholic Church, Mekkadambu',
           intro:
-            'Welcome to Our Media Corner! Explore the vibrant life of our parish and CML unit. Here you can find live updates, photo highlights, feast day celebrations, and video recordings from our official social media channels.',
+            'Welcome to Our Media Corner! Explore the vibrant life of our parish and CML unit. Here you can sign in to the Member Competition Portal, view live updates, photo highlights, feast day celebrations, and video recordings from our official social media channels.',
+          loginPortal: {
+            badge: 'CML046 Member & Admin Portal',
+            title: 'Member Competition Login Portal',
+            subtitle: 'Select your category and family unit, and enter your Date of Birth in numeric format as the password.',
+            adminToggleBtn: 'Admin Login',
+            memberToggleBtn: 'Member Login',
+            adminTitle: 'Unit Admin Control Panel',
+            adminSubtitle: 'Sign in as Unit Admin from your phone or computer to view logged-in members and publish competition details or links.',
+            adminPassLabel: 'Admin Passcode',
+            adminPassPh: 'Enter Admin Passcode',
+            adminLoginBtn: 'Sign In as Admin',
+            adminLogoutBtn: 'Exit Admin',
+            adminInvalidError: 'Incorrect Admin Passcode. Please try again.',
+            adminAddCompTitle: 'Add Competition / Announcement / Link',
+            adminCompTitleLabel: 'Competition / Event Title',
+            adminCompTitlePh: 'e.g., Unit Bible Quiz & Elocution',
+            adminCompCatLabel: 'Eligible Category',
+            adminCompCatPh: 'e.g., Class 5–12 / All Members',
+            adminCompLinkLabel: 'Registration / Form Link (Optional)',
+            adminCompLinkPh: 'https://forms.google.com/...',
+            adminCompDescLabel: 'Details / Instructions',
+            adminCompDescPh: 'Enter competition date, rules, or instructions...',
+            adminPublishBtn: 'Publish to Member Portal',
+            adminDeleteBtn: 'Remove',
+            adminLoginsTitle: 'Registered / Logged-In Members List',
+            adminNoLogins: 'No member logins recorded yet.',
+            adminNoComps: 'No competitions published yet (Currently showing "Coming Soon" to members).',
+            fields: {
+              name: 'Name',
+              namePh: 'Enter full name',
+              houseName: 'House Name',
+              houseNamePh: 'Enter house name',
+              studentClass: 'Category / Class',
+              studentClassSelect: 'Select Class / Teachers / Parishioners',
+              familyUnit: 'Family Unit (Ward)',
+              familyUnitSelect: 'Select Family Unit',
+              age: 'Age',
+              agePh: 'Enter age',
+              password: 'Password',
+              passwordPh: 'MM.DD.YYYY'
+            },
+            classOptions: [
+              'Class 1',
+              'Class 2',
+              'Class 3',
+              'Class 4',
+              'Class 5',
+              'Class 6',
+              'Class 7',
+              'Class 8',
+              'Class 9',
+              'Class 10',
+              'Class 11',
+              'Class 12',
+              'Teachers',
+              'Parishioners'
+            ],
+            wardOptions: [
+              'St. Jude',
+              'St. John Paul II',
+              'St. Alphonsa',
+              'St. Teresa'
+            ],
+            passwordHint: 'Format: MM.DD.YYYY (Month, Date, Year in numbers)',
+            invalidPasswordError:
+              'Please enter a valid Date of Birth in MM.DD.YYYY numeric format.',
+            loginBtn: 'Sign In to Portal',
+            logoutBtn: 'Sign Out',
+            welcomeMember: 'Welcome',
+            profileSummaryTitle: 'Verified Member Profile',
+            codesTitle: 'Your Official Competition Codes',
+            regCodeLabel: 'Competition Registration Code',
+            loginCodeLabel: 'Portal Login Code',
+            copyBtn: 'Copy Code',
+            copiedText: 'Copied!',
+            competitionsTitle: 'Competition Details & Categories',
+            comingSoonTitle: 'Coming Soon',
+            comingSoonDesc: 'Competition details, categories, and registration links will be updated here soon by the unit leadership.',
+            openLinkBtn: 'Open Registration Link'
+          },
           socialWallTag: '1. Social Media Live Wall',
           socialWallTitle: 'Our Social Feed',
           socialWallSub:
@@ -1017,12 +1152,10 @@ Munneruvin`;
       },
 
       // =======================================================================
-      // 100% PURE MALAYALAM MODE (With exact required Malayalam terminology)
+      // 100% PURE MALAYALAM MODE
       // =======================================================================
       ml: {
         langLabel: 'മലയാളം',
-        marqueeText:
-          'വിശുദ്ധ യൂദാശ്ലീഹാ സീറോ-മലബാർ കത്തോലിക്കാ ദേവാലയം, മേക്കടമ്പ്  •  കോതമംഗലം രൂപത  •  സീറോ-മലബാർ കത്തോലിക്കാ സഭ  •  വിശുദ്ധ യൂദാശ്ലീഹായെ ഞങ്ങൾക്ക് വേണ്ടി അപേക്ഷിക്കേണമേ',
         unitName: 'ചെറുപുഷ്പ മിഷൻ ലീഗ് മേക്കടമ്പ് ശാഖ',
         churchName: 'വിശുദ്ധ യൂദാശ്ലീഹാ സീറോ-മലബാർ കത്തോലിക്കാ ദേവാലയം, മേക്കടമ്പ്',
         dioceseName: 'സീറോ-മലബാർ കത്തോലിക്കാ സഭ • കോതമംഗലം രൂപത',
@@ -1373,10 +1506,10 @@ Munneruvin`;
           bishopName: 'മാർ ജോർജ് മഠത്തിക്കണ്ടത്തിൽ',
           emeritusLabel: 'മുൻ രൂപതാധ്യക്ഷൻ',
           emeritusName: 'മാർ ജോർജ് പുന്നക്കോട്ടിൽ',
-          curiaTitle: 'രൂപതാ കൂരിയ & മോൺസിഞ്ഞോർമാർ',
+          curiaTitle: 'രൂപതാ കൂരിയ & സിഞ്ചെല്ലൂസ്',
           curiaList: [
             ['പ്രോട്ടോ സിഞ്ചെല്ലൂസ്', 'മോൺ. പയസ് മലേക്കണ്ടത്തിൽ'],
-            ['സിഞ്ചെല്ലൂസ്', 'മോൺ. വിൻസെന്റ് നെടുങ്ങാട്ട്'],
+            ['സിഞ്ചെല്ലൂസ്', 'വെരി റവ. ഫാ. വിൻസെന്റ് നെടുങ്ങാട്ട്'],
             ['സിഞ്ചെല്ലൂസ്', 'വെരി റവ. ഫാ. കുര്യാക്കോസ് കൊടകല്ലിൽ']
           ],
           foraneAdminTitle: '2. ഫൊറോന ഭരണം (ഹോളി മാഗി ഫൊറോന പള്ളി, മൂവാറ്റുപുഴ)',
@@ -1625,7 +1758,87 @@ Munneruvin`;
           title: 'ദൃശ്യവേദി',
           subtitle: 'ഗാലറിയും മീഡിയ ഹബ്ബും — ചെറുപുഷ്പ മിഷൻ ലീഗ് മേക്കടമ്പ് ശാഖ',
           intro:
-            'ഞങ്ങളുടെ ഇടവകയുടെയും ചെറുപുഷ്പ മിഷൻ ലീഗ് മേക്കടമ്പ് ശാഖയുടെയും സജീവമായ പ്രവർത്തനങ്ങൾ, തിരുനാൾ ആഘോഷങ്ങൾ, ചിത്രങ്ങൾ, വീഡിയോകൾ എന്നിവ ഔദ്യോഗിക സോഷ്യൽ മീഡിയ ചാനലുകളിലൂടെ ഇവിടെ കാണാവുന്നതാണ്.',
+            'ഞങ്ങളുടെ ഇടവകയുടെയും ചെറുപുഷ്പ മിഷൻ ലീഗ് മേക്കടമ്പ് ശാഖയുടെയും സജീവമായ പ്രവർത്തനങ്ങൾ, അംഗങ്ങളുടെ ലോഗിൻ പോർട്ടൽ, തിരുനാൾ ആഘോഷങ്ങൾ, ചിത്രങ്ങൾ, വീഡിയോകൾ എന്നിവ ഇവിടെ കാണാവുന്നതാണ്.',
+          loginPortal: {
+            badge: 'CML046 ലോഗിൻ പോർട്ടൽ',
+            title: 'അംഗങ്ങളുടെ ലോഗിൻ പോർട്ടൽ (Member Login)',
+            subtitle: 'നിങ്ങളുടെ വിഭാഗവും കുടുംബ യൂണിറ്റും തിരഞ്ഞെടുത്ത്, പാസ്‌വേർഡായി ജനനത്തീയതി സംഖ്യാ രൂപത്തിൽ നൽകുക.',
+            adminToggleBtn: 'അഡ്മിൻ ലോഗിൻ (Admin)',
+            memberToggleBtn: 'അംഗങ്ങളുടെ ലോഗിൻ',
+            adminTitle: 'യൂണിറ്റ് അഡ്മിൻ കൺട്രോൾ പാനൽ',
+            adminSubtitle: 'ലോഗിൻ ചെയ്തവരുടെ വിവരങ്ങൾ കാണാനും മത്സര വിവരങ്ങളും ലിങ്കുകളും ഫോണിൽ നിന്ന് നേരിട്ട് ചേർക്കാനും അഡ്മിൻ ലോഗിൻ ഉപയോഗിക്കുക.',
+            adminPassLabel: 'അഡ്മിൻ പാസ്‌കോഡ് (Admin Passcode)',
+            adminPassPh: 'പാസ്‌കോഡ് നൽകുക',
+            adminLoginBtn: 'അഡ്മിൻ ലോഗിൻ ചെയ്യുക',
+            adminLogoutBtn: 'അഡ്മിൻ ലോഗ് ഔട്ട്',
+            adminInvalidError: 'തെറ്റായ അഡ്മിൻ പാസ്‌കോഡ്. വീണ്ടും ശ്രമിക്കുക.',
+            adminAddCompTitle: 'പുതിയ മത്സര വിവരവും ലിങ്കും ചേർക്കുക',
+            adminCompTitleLabel: 'മത്സരത്തിന്റെ / പരിപാടിയുടെ പേര്',
+            adminCompTitlePh: 'ഉദാ: യൂണിറ്റ് ബൈബിൾ ക്വിസ് & പ്രസംഗ മത്സരം',
+            adminCompCatLabel: 'വിഭാഗം (Category)',
+            adminCompCatPh: 'ഉദാ: ക്ലാസ് 5–12 / എല്ലാ അംഗങ്ങൾക്കും',
+            adminCompLinkLabel: 'രജിസ്ട്രേഷൻ ലിങ്ക് (നിർബന്ധമില്ല)',
+            adminCompLinkPh: 'https://forms.google.com/...',
+            adminCompDescLabel: 'കൂടുതൽ വിവരങ്ങൾ / നിർദ്ദേശങ്ങൾ',
+            adminCompDescPh: 'മത്സര തീയതിയും നിയമങ്ങളും ഇവിടെ എഴുതുക...',
+            adminPublishBtn: 'പോർട്ടലിൽ പ്രസിദ്ധീകരിക്കുക',
+            adminDeleteBtn: 'നീക്കം ചെയ്യുക',
+            adminLoginsTitle: 'ലോഗിൻ ചെയ്ത അംഗങ്ങളുടെ വിവരങ്ങൾ',
+            adminNoLogins: 'ഇതുവരെ ആരും ലോഗിൻ ചെയ്തിട്ടില്ല.',
+            adminNoComps: 'നിലവിൽ മത്സരങ്ങളൊന്നും ചേർത്തിട്ടില്ല (അംഗങ്ങൾക്ക് "Coming Soon" എന്ന് കാണിക്കും).',
+            fields: {
+              name: 'പേര് (Name)',
+              namePh: 'മുഴുവൻ പേര് നൽകുക',
+              houseName: 'വീട്ടുപേര് (House Name)',
+              houseNamePh: 'വീട്ടുപേര് നൽകുക',
+              studentClass: 'ക്ലാസ് / വിഭാഗം (Class / Category)',
+              studentClassSelect: 'ക്ലാസ് / അധ്യാപകർ / ഇടവകക്കാർ തിരഞ്ഞെടുക്കുക',
+              familyUnit: 'കുടുംബ യൂണിറ്റ് (Family Unit)',
+              familyUnitSelect: 'കുടുംബ യൂണിറ്റ് തിരഞ്ഞെടുക്കുക',
+              age: 'വയസ്സ് (Age)',
+              agePh: 'വയസ്സ് നൽകുക',
+              password: 'പാസ്‌വേർഡ് (Password)',
+              passwordPh: 'MM.DD.YYYY'
+            },
+            classOptions: [
+              'ക്ലാസ് 1 (Class 1)',
+              'ക്ലാസ് 2 (Class 2)',
+              'ക്ലാസ് 3 (Class 3)',
+              'ക്ലാസ് 4 (Class 4)',
+              'ക്ലാസ് 5 (Class 5)',
+              'ക്ലാസ് 6 (Class 6)',
+              'ക്ലാസ് 7 (Class 7)',
+              'ക്ലാസ് 8 (Class 8)',
+              'ക്ലാസ് 9 (Class 9)',
+              'ക്ലാസ് 10 (Class 10)',
+              'ക്ലാസ് 11 (Class 11)',
+              'ക്ലാസ് 12 (Class 12)',
+              'അധ്യാപകർ (Teachers)',
+              'ഇടവകക്കാർ (Parishioners)'
+            ],
+            wardOptions: [
+              'സെന്റ് ജൂഡ് (St. Jude)',
+              'ജോൺ പോൾ II (St. John Paul II)',
+              'സെന്റ് അൽഫോൻസ (St. Alphonsa)',
+              'സെന്റ് തെരേസ (St. Teresa)'
+            ],
+            passwordHint: 'Format: MM.DD.YYYY (Month, Date, Year in numbers)',
+            invalidPasswordError:
+              'ദയവായി ജനനത്തീയതി MM.DD.YYYY എന്ന സംഖ്യാ രൂപത്തിൽ നൽകുക.',
+            loginBtn: 'ലോഗിൻ ചെയ്യുക',
+            logoutBtn: 'ലോഗ് ഔട്ട് (Sign Out)',
+            welcomeMember: 'സ്വാഗതം',
+            profileSummaryTitle: 'അംഗത്തിന്റെ വിവരങ്ങൾ',
+            codesTitle: 'നിങ്ങളുടെ മത്സര രജിസ്ട്രേഷൻ & ലോഗിൻ കോഡുകൾ',
+            regCodeLabel: 'കോമ്പറ്റീഷൻ രജിസ്ട്രേഷൻ കോഡ് (Competition Registration Code)',
+            loginCodeLabel: 'പോർട്ടൽ ലോഗിൻ കോഡ് (Portal Login Code)',
+            copyBtn: 'കോപ്പി ചെയ്യുക',
+            copiedText: 'കോപ്പി ചെയ്തു!',
+            competitionsTitle: 'കോമ്പറ്റീഷൻ ഡീറ്റെയിൽസ് & കാറ്റഗറീസ് (Competition Details & Categories)',
+            comingSoonTitle: 'Coming Soon',
+            comingSoonDesc: 'മത്സര വിവരങ്ങളും കാറ്റഗറികളും രജിസ്ട്രേഷൻ ലിങ്കുകളും ഉടൻ ഇവിടെ ലഭ്യമാകുന്നതാണ്.',
+            openLinkBtn: 'രജിസ്ട്രേഷൻ ലിങ്ക് തുറക്കുക'
+          },
           socialWallTag: '1. സോഷ്യൽ മീഡിയ ലൈവ് വാൾ',
           socialWallTitle: 'ഞങ്ങളുടെ സോഷ്യൽ മീഡിയ പേജുകൾ',
           socialWallSub:
@@ -1960,7 +2173,7 @@ Munneruvin`;
       const s = t.sanctuary;
       return (
         <div className="page-enter space-y-12 sm:space-y-16">
-          {/* Ultra-Modern Vibrant Devotional Hero */}
+          {/* Hero */}
           <section className="relative rounded-[2rem] bg-gradient-to-br from-crimson via-[#5D1328] to-sapphire text-white p-7 sm:p-11 lg:p-14 shadow-2xl overflow-hidden border border-antiqueGold/40">
             <div className="absolute -right-24 -top-24 w-96 h-96 rounded-full bg-antiqueGold/20 blur-3xl pointer-events-none" />
             <div className="absolute left-1/3 -bottom-28 w-80 h-80 rounded-full bg-saffron/20 blur-3xl pointer-events-none" />
@@ -2546,7 +2759,7 @@ Munneruvin`;
             </dl>
           </section>
 
-          {/* Narrative History (Updated with Eparchial Historical Record & Foundation Stone Plaque) */}
+          {/* Narrative History */}
           <section className="rounded-[2rem] bg-white/95 border border-hairline p-6 sm:p-9 shadow-sm space-y-6">
             <div className="space-y-2">
               <h2 className="font-serif text-2xl font-bold text-crimson">{p.originTitle}</h2>
@@ -2567,7 +2780,7 @@ Munneruvin`;
             </div>
           </section>
 
-          {/* Pious Associations (Including Holy Childhood Association / തിരുബാലസഖ്യം) */}
+          {/* Pious Associations */}
           <section className="rounded-[2rem] bg-white/95 border border-hairline p-6 sm:p-9 shadow-sm space-y-5">
             <div>
               <h2 className="font-serif text-2xl font-bold text-crimson">{p.associationsTitle}</h2>
@@ -2610,7 +2823,7 @@ Munneruvin`;
                   <p className="text-xs font-bold uppercase tracking-wider text-saffron mb-1.5">{p.curiaTitle}</p>
                   <ul className="space-y-1.5 text-xs text-charcoal/90">
                     {p.curiaList.map(([role, nm]) => (
-                      <li key={role}><strong>{role}:</strong> {nm}</li>
+                      <li key={nm}><strong>{role}:</strong> {nm}</li>
                     ))}
                   </ul>
                 </div>
@@ -2855,9 +3068,210 @@ Munneruvin`;
       );
     }
 
-    // 7. CHRONICLES (Gallery & Media Hub with Permanent Official Visual Archive)
+    // 7. CHRONICLES (Member Login Portal + Admin Portal + Gallery & Media Hub)
     function ChroniclesView({ t }) {
       const c = t.chronicles;
+      const lp = c.loginPortal;
+
+      const [portalMode, setPortalMode] = useState('member'); // 'member' | 'admin'
+      const [memberName, setMemberName] = useState('');
+      const [houseName, setHouseName] = useState('');
+      const [studentClass, setStudentClass] = useState('');
+      const [familyUnit, setFamilyUnit] = useState('');
+      const [age, setAge] = useState('');
+      const [dobPassword, setDobPassword] = useState('');
+      const [loginError, setLoginError] = useState('');
+      const [loggedInUser, setLoggedInUser] = useState(null);
+      const [copiedField, setCopiedField] = useState('');
+
+      // Admin state & Firebase live sync
+      const [adminPassInput, setAdminPassInput] = useState('');
+      const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(false);
+      const [adminError, setAdminError] = useState('');
+      const [compTitle, setCompTitle] = useState('');
+      const [compCategory, setCompCategory] = useState('');
+      const [compLink, setCompLink] = useState('');
+      const [compDetails, setCompDetails] = useState('');
+      const [publishedCompetitions, setPublishedCompetitions] = useState([]);
+      const [memberLoginLogs, setMemberLoginLogs] = useState([]);
+      const [fbReady, setFbReady] = useState(null);
+
+      // Initialize Firebase Auth & Firestore listeners
+      useEffect(() => {
+        let unsubComps = null;
+        let unsubLogs = null;
+
+        async function initCloud() {
+          try {
+            if (typeof __firebase_config === 'undefined' || !window.__CML_FIREBASE__) return;
+            const fb = window.__CML_FIREBASE__;
+            const firebaseConfig = JSON.parse(__firebase_config);
+            const appId = typeof __app_id !== 'undefined' ? __app_id : 'cml-mekkadambu-046';
+            const app = fb.initializeApp(firebaseConfig);
+            const auth = fb.getAuth(app);
+            const db = fb.getFirestore(app);
+
+            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+              await fb.signInWithCustomToken(auth, __initial_auth_token);
+            } else {
+              await fb.signInAnonymously(auth);
+            }
+
+            if (!auth.currentUser) return;
+            setFbReady({ fb, db, appId, user: auth.currentUser });
+
+            const compsCol = fb.collection(db, 'artifacts', appId, 'public', 'data', 'competitions');
+            unsubComps = fb.onSnapshot(
+              compsCol,
+              (snap) => {
+                const items = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+                items.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                setPublishedCompetitions(items);
+              },
+              (err) => console.error('Competitions sync error:', err)
+            );
+
+            const logsCol = fb.collection(db, 'artifacts', appId, 'public', 'data', 'member_logins');
+            unsubLogs = fb.onSnapshot(
+              logsCol,
+              (snap) => {
+                const logs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+                logs.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+                setMemberLoginLogs(logs);
+              },
+              (err) => console.error('Logs sync error:', err)
+            );
+          } catch (err) {
+            console.error('Cloud init fallback:', err);
+          }
+        }
+
+        if (window.__CML_FIREBASE__) {
+          initCloud();
+        } else {
+          window.addEventListener('cml-firebase-ready', initCloud, { once: true });
+        }
+
+        return () => {
+          if (unsubComps) unsubComps();
+          if (unsubLogs) unsubLogs();
+        };
+      }, []);
+
+      const handleMemberLogin = async (e) => {
+        e.preventDefault();
+        if (!isValidDobPassword(dobPassword)) {
+          setLoginError(lp.invalidPasswordError);
+          return;
+        }
+        setLoginError('');
+        const codes = generateMemberCodes(memberName, dobPassword.trim());
+        const profile = {
+          name: memberName.trim(),
+          houseName: houseName.trim(),
+          studentClass: studentClass.trim(),
+          familyUnit: familyUnit.trim(),
+          age: age.trim(),
+          dob: dobPassword.trim(),
+          ...codes,
+          timestamp: Date.now()
+        };
+        setLoggedInUser(profile);
+
+        if (fbReady && fbReady.user) {
+          try {
+            const logsCol = fbReady.fb.collection(
+              fbReady.db,
+              'artifacts',
+              fbReady.appId,
+              'public',
+              'data',
+              'member_logins'
+            );
+            await fbReady.fb.addDoc(logsCol, profile);
+          } catch (err) {
+            console.error('Could not record login log:', err);
+          }
+        }
+      };
+
+      const handleAdminLogin = (e) => {
+        e.preventDefault();
+        if (adminPassInput.trim() === 'CML046ADMIN') {
+          setIsAdminAuthenticated(true);
+          setAdminError('');
+          setAdminPassInput('');
+        } else {
+          setAdminError(lp.adminInvalidError);
+        }
+      };
+
+      const handlePublishCompetition = async (e) => {
+        e.preventDefault();
+        if (!compTitle.trim()) return;
+        const newComp = {
+          title: compTitle.trim(),
+          category: compCategory.trim() || 'All Members',
+          link: compLink.trim(),
+          details: compDetails.trim(),
+          createdAt: Date.now()
+        };
+
+        if (fbReady && fbReady.user) {
+          try {
+            const compsCol = fbReady.fb.collection(
+              fbReady.db,
+              'artifacts',
+              fbReady.appId,
+              'public',
+              'data',
+              'competitions'
+            );
+            await fbReady.fb.addDoc(compsCol, newComp);
+          } catch (err) {
+            console.error('Publish failed:', err);
+          }
+        } else {
+          setPublishedCompetitions((prev) => [{ id: String(Date.now()), ...newComp }, ...prev]);
+        }
+
+        setCompTitle('');
+        setCompCategory('');
+        setCompLink('');
+        setCompDetails('');
+      };
+
+      const handleDeleteCompetition = async (id) => {
+        if (fbReady && fbReady.user) {
+          try {
+            const docRef = fbReady.fb.doc(
+              fbReady.db,
+              'artifacts',
+              fbReady.appId,
+              'public',
+              'data',
+              'competitions',
+              id
+            );
+            await fbReady.fb.deleteDoc(docRef);
+          } catch (err) {
+            console.error('Delete failed:', err);
+          }
+        } else {
+          setPublishedCompetitions((prev) => prev.filter((item) => item.id !== id));
+        }
+      };
+
+      const handleCopyCode = (text, key) => {
+        const tempInput = document.createElement('input');
+        tempInput.value = text;
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        document.execCommand('copy');
+        document.body.removeChild(tempInput);
+        setCopiedField(key);
+        setTimeout(() => setCopiedField(''), 2000);
+      };
 
       const socialChannels = [
         { name: 'Instagram', handle: '@cmlmekkadambuunitofficial', url: SOCIAL_LINKS.instagram, accent: 'from-rose-50 to-amber-50 border-rose-200' },
@@ -2874,6 +3288,447 @@ Munneruvin`;
             <p className="text-sm sm:text-base text-stoneMuted">{c.subtitle}</p>
             <p className="text-sm text-charcoal/85 pt-2 max-w-3xl leading-relaxed">{c.intro}</p>
           </header>
+
+          {/* MEMBER & ADMIN COMPETITION PORTAL */}
+          <section className="rounded-[2rem] bg-white/95 border border-antiqueGold/60 p-6 sm:p-9 shadow-md space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline pb-4">
+              <div>
+                <span className="inline-block px-3.5 py-1 rounded-full bg-gradient-to-r from-crimson to-sapphire text-white text-xs font-bold mb-2">
+                  {lp.badge}
+                </span>
+                <h2 className="font-serif text-2xl sm:text-3xl font-bold text-crimson">
+                  {portalMode === 'admin' ? lp.adminTitle : lp.title}
+                </h2>
+                <p className="text-xs sm:text-sm text-stoneMuted mt-1">
+                  {portalMode === 'admin' ? lp.adminSubtitle : lp.subtitle}
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2">
+                {loggedInUser && portalMode === 'member' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLoggedInUser(null);
+                      setDobPassword('');
+                    }}
+                    className="px-4 py-2 rounded-full bg-alabaster hover:bg-rose-50 border border-hairline text-xs font-bold text-crimson transition-colors"
+                  >
+                    {lp.logoutBtn}
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setPortalMode(portalMode === 'member' ? 'admin' : 'member')}
+                  className="px-4 py-2 rounded-full bg-goldSoft hover:bg-antiqueGold/30 border border-antiqueGold/60 text-xs font-bold text-crimson transition-colors"
+                >
+                  {portalMode === 'member' ? lp.adminToggleBtn : lp.memberToggleBtn}
+                </button>
+              </div>
+            </div>
+
+            {/* ADMIN VIEW */}
+            {portalMode === 'admin' ? (
+              !isAdminAuthenticated ? (
+                <form onSubmit={handleAdminLogin} className="max-w-md space-y-4">
+                  <div>
+                    <label className="block text-xs font-bold text-crimson mb-1.5">{lp.adminPassLabel}</label>
+                    <input
+                      type="password"
+                      required
+                      value={adminPassInput}
+                      onChange={(e) => {
+                        setAdminPassInput(e.target.value);
+                        if (adminError) setAdminError('');
+                      }}
+                      placeholder={lp.adminPassPh}
+                      className="w-full rounded-2xl border border-hairline bg-alabaster px-4 py-2.5 text-sm focus:outline-none focus:border-crimson"
+                    />
+                  </div>
+                  {adminError && (
+                    <p className="text-xs font-bold text-crimson bg-rose-50 border border-rose-200 rounded-2xl px-4 py-2.5">
+                      {adminError}
+                    </p>
+                  )}
+                  <button
+                    type="submit"
+                    className="px-6 py-2.5 rounded-full bg-gradient-to-r from-crimson to-sapphire text-white text-xs sm:text-sm font-bold shadow"
+                  >
+                    {lp.adminLoginBtn}
+                  </button>
+                </form>
+              ) : (
+                <div className="space-y-8">
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => setIsAdminAuthenticated(false)}
+                      className="px-4 py-1.5 rounded-full bg-rose-50 border border-rose-200 text-xs font-bold text-crimson"
+                    >
+                      {lp.adminLogoutBtn}
+                    </button>
+                  </div>
+
+                  {/* Add Competition / Link Form */}
+                  <form onSubmit={handlePublishCompetition} className="rounded-3xl bg-alabaster border border-hairline p-5 sm:p-6 space-y-4">
+                    <h3 className="font-serif text-xl font-bold text-crimson">{lp.adminAddCompTitle}</h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-bold text-crimson mb-1">{lp.adminCompTitleLabel}</label>
+                        <input
+                          type="text"
+                          required
+                          value={compTitle}
+                          onChange={(e) => setCompTitle(e.target.value)}
+                          placeholder={lp.adminCompTitlePh}
+                          className="w-full rounded-2xl border border-hairline bg-white px-4 py-2.5 text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-crimson mb-1">{lp.adminCompCatLabel}</label>
+                        <input
+                          type="text"
+                          value={compCategory}
+                          onChange={(e) => setCompCategory(e.target.value)}
+                          placeholder={lp.adminCompCatPh}
+                          className="w-full rounded-2xl border border-hairline bg-white px-4 py-2.5 text-sm"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-crimson mb-1">{lp.adminCompLinkLabel}</label>
+                      <input
+                        type="url"
+                        value={compLink}
+                        onChange={(e) => setCompLink(e.target.value)}
+                        placeholder={lp.adminCompLinkPh}
+                        className="w-full rounded-2xl border border-hairline bg-white px-4 py-2.5 text-sm"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-crimson mb-1">{lp.adminCompDescLabel}</label>
+                      <textarea
+                        rows="2"
+                        value={compDetails}
+                        onChange={(e) => setCompDetails(e.target.value)}
+                        placeholder={lp.adminCompDescPh}
+                        className="w-full rounded-2xl border border-hairline bg-white px-4 py-2.5 text-sm"
+                      />
+                    </div>
+
+                    <button
+                      type="submit"
+                      className="px-6 py-2.5 rounded-full bg-gradient-to-r from-crimson to-sapphire text-white text-xs sm:text-sm font-bold shadow"
+                    >
+                      {lp.adminPublishBtn}
+                    </button>
+
+                    {/* Active Published Competitions List */}
+                    <div className="pt-4 border-t border-hairline space-y-2.5">
+                      {publishedCompetitions.length === 0 ? (
+                        <p className="text-xs text-stoneMuted">{lp.adminNoComps}</p>
+                      ) : (
+                        publishedCompetitions.map((comp) => (
+                          <div key={comp.id} className="rounded-2xl bg-white border border-hairline p-4 flex items-start justify-between gap-3">
+                            <div>
+                              <span className="text-[11px] font-bold text-saffron">{comp.category}</span>
+                              <p className="font-bold text-sm text-crimson">{comp.title}</p>
+                              {comp.details && <p className="text-xs text-charcoal/80 mt-0.5">{comp.details}</p>}
+                              {comp.link && (
+                                <a href={comp.link} target="_blank" rel="noopener noreferrer" className="text-xs font-bold text-sapphire underline mt-1 inline-block">
+                                  {comp.link}
+                                </a>
+                              )}
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteCompetition(comp.id)}
+                              className="px-3 py-1 rounded-full bg-rose-50 text-crimson text-xs font-bold border border-rose-200 shrink-0"
+                            >
+                              {lp.adminDeleteBtn}
+                            </button>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </form>
+
+                  {/* Logged-In Members Monitoring Table */}
+                  <div className="rounded-3xl bg-alabaster border border-hairline p-5 sm:p-6 space-y-4">
+                    <div className="flex items-center justify-between">
+                      <h3 className="font-serif text-xl font-bold text-crimson">{lp.adminLoginsTitle}</h3>
+                      <span className="px-3 py-0.5 rounded-full bg-goldSoft text-crimson text-xs font-bold">
+                        {memberLoginLogs.length}
+                      </span>
+                    </div>
+
+                    {memberLoginLogs.length === 0 ? (
+                      <p className="text-xs text-stoneMuted">{lp.adminNoLogins}</p>
+                    ) : (
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left text-xs border-collapse">
+                          <thead>
+                            <tr className="border-b border-hairline text-crimson">
+                              <th className="py-2 pr-3">{lp.fields.name}</th>
+                              <th className="py-2 pr-3">{lp.fields.houseName}</th>
+                              <th className="py-2 pr-3">{lp.fields.studentClass}</th>
+                              <th className="py-2 pr-3">{lp.fields.familyUnit}</th>
+                              <th className="py-2 pr-3">{lp.fields.age}</th>
+                              <th className="py-2 pr-3">Reg Code</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {memberLoginLogs.map((log) => (
+                              <tr key={log.id} className="border-b border-hairline/60">
+                                <td className="py-2.5 pr-3 font-bold text-charcoal">{log.name}</td>
+                                <td className="py-2.5 pr-3">{log.houseName}</td>
+                                <td className="py-2.5 pr-3">{log.studentClass}</td>
+                                <td className="py-2.5 pr-3">{log.familyUnit}</td>
+                                <td className="py-2.5 pr-3">{log.age}</td>
+                                <td className="py-2.5 pr-3 font-mono text-crimson font-semibold">{log.regCode}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )
+            ) : !loggedInUser ? (
+              /* MEMBER LOGIN FORM */
+              <form onSubmit={handleMemberLogin} className="space-y-5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold text-crimson mb-1.5">{lp.fields.name}</label>
+                    <input
+                      type="text"
+                      required
+                      value={memberName}
+                      onChange={(e) => setMemberName(e.target.value)}
+                      placeholder={lp.fields.namePh}
+                      className="w-full rounded-2xl border border-hairline bg-alabaster px-4 py-2.5 text-sm focus:outline-none focus:border-crimson"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-crimson mb-1.5">{lp.fields.houseName}</label>
+                    <input
+                      type="text"
+                      required
+                      value={houseName}
+                      onChange={(e) => setHouseName(e.target.value)}
+                      placeholder={lp.fields.houseNamePh}
+                      className="w-full rounded-2xl border border-hairline bg-alabaster px-4 py-2.5 text-sm focus:outline-none focus:border-crimson"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-crimson mb-1.5">{lp.fields.studentClass}</label>
+                    <select
+                      required
+                      value={studentClass}
+                      onChange={(e) => setStudentClass(e.target.value)}
+                      className="w-full rounded-2xl border border-hairline bg-alabaster px-4 py-2.5 text-sm focus:outline-none focus:border-crimson"
+                    >
+                      <option value="">{lp.fields.studentClassSelect}</option>
+                      {lp.classOptions.map((opt) => (
+                        <option key={opt} value={opt}>
+                          {opt}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-crimson mb-1.5">{lp.fields.familyUnit}</label>
+                    <select
+                      required
+                      value={familyUnit}
+                      onChange={(e) => setFamilyUnit(e.target.value)}
+                      className="w-full rounded-2xl border border-hairline bg-alabaster px-4 py-2.5 text-sm focus:outline-none focus:border-crimson"
+                    >
+                      <option value="">{lp.fields.familyUnitSelect}</option>
+                      {lp.wardOptions.map((ward) => (
+                        <option key={ward} value={ward}>
+                          {ward}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-crimson mb-1.5">{lp.fields.age}</label>
+                    <input
+                      type="number"
+                      min="4"
+                      max="99"
+                      required
+                      value={age}
+                      onChange={(e) => setAge(e.target.value)}
+                      placeholder={lp.fields.agePh}
+                      className="w-full rounded-2xl border border-hairline bg-alabaster px-4 py-2.5 text-sm focus:outline-none focus:border-crimson"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-crimson mb-1.5">{lp.fields.password}</label>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      required
+                      value={dobPassword}
+                      onChange={(e) => {
+                        setDobPassword(e.target.value);
+                        if (loginError) setLoginError('');
+                      }}
+                      placeholder={lp.fields.passwordPh}
+                      className="w-full rounded-2xl border border-antiqueGold/70 bg-goldSoft/40 px-4 py-2.5 text-sm font-semibold tracking-wider focus:outline-none focus:border-crimson"
+                    />
+                  </div>
+                </div>
+
+                <p className="text-xs text-stoneMuted bg-alabaster border border-hairline rounded-2xl px-4 py-2.5">
+                  {lp.passwordHint}
+                </p>
+
+                {loginError && (
+                  <p className="text-xs font-bold text-crimson bg-rose-50 border border-rose-200 rounded-2xl px-4 py-3">
+                    {loginError}
+                  </p>
+                )}
+
+                <div>
+                  <button
+                    type="submit"
+                    className="px-6 py-3 rounded-full bg-gradient-to-r from-crimson via-[#6A162C] to-sapphire hover:brightness-110 text-white text-xs sm:text-sm font-bold transition-all shadow-md"
+                  >
+                    {lp.loginBtn}
+                  </button>
+                </div>
+              </form>
+            ) : (
+              /* LOGGED-IN MEMBER DASHBOARD */
+              <div className="space-y-6">
+                {/* Verified Member Profile Summary */}
+                <div className="rounded-3xl bg-gradient-to-br from-goldSoft/65 to-alabaster border border-antiqueGold/55 p-5 sm:p-6">
+                  <p className="text-xs font-bold uppercase tracking-wider text-saffron">
+                    {lp.welcomeMember}, {loggedInUser.name}
+                  </p>
+                  <h3 className="font-serif text-xl font-bold text-crimson mt-1">{lp.profileSummaryTitle}</h3>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mt-4 text-xs">
+                    <div className="rounded-2xl bg-white p-3 border border-hairline">
+                      <span className="text-stoneMuted block">{lp.fields.name}</span>
+                      <strong className="text-charcoal mt-0.5 block">{loggedInUser.name}</strong>
+                    </div>
+                    <div className="rounded-2xl bg-white p-3 border border-hairline">
+                      <span className="text-stoneMuted block">{lp.fields.houseName}</span>
+                      <strong className="text-charcoal mt-0.5 block">{loggedInUser.houseName}</strong>
+                    </div>
+                    <div className="rounded-2xl bg-white p-3 border border-hairline">
+                      <span className="text-stoneMuted block">{lp.fields.studentClass}</span>
+                      <strong className="text-charcoal mt-0.5 block">{loggedInUser.studentClass}</strong>
+                    </div>
+                    <div className="rounded-2xl bg-white p-3 border border-hairline">
+                      <span className="text-stoneMuted block">{lp.fields.familyUnit}</span>
+                      <strong className="text-charcoal mt-0.5 block">{loggedInUser.familyUnit}</strong>
+                    </div>
+                    <div className="rounded-2xl bg-white p-3 border border-hairline">
+                      <span className="text-stoneMuted block">{lp.fields.age}</span>
+                      <strong className="text-charcoal mt-0.5 block">{loggedInUser.age}</strong>
+                    </div>
+                    <div className="rounded-2xl bg-white p-3 border border-hairline">
+                      <span className="text-stoneMuted block">DOB</span>
+                      <strong className="text-crimson mt-0.5 block">{loggedInUser.dob}</strong>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Official Competition Registration Code & Portal Login Code */}
+                <div className="space-y-3">
+                  <h3 className="font-serif text-xl font-bold text-crimson">{lp.codesTitle}</h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="rounded-3xl bg-gradient-to-r from-crimson to-[#611428] text-white p-5 flex items-center justify-between gap-4 shadow-sm">
+                      <div>
+                        <p className="text-xs text-goldSoft font-semibold">{lp.regCodeLabel}</p>
+                        <p className="font-mono text-base sm:text-lg font-extrabold tracking-wider mt-1">
+                          {loggedInUser.regCode}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleCopyCode(loggedInUser.regCode, 'reg')}
+                        className="px-4 py-2 rounded-full bg-antiqueGold text-crimsonDeep text-xs font-bold shrink-0 hover:brightness-105"
+                      >
+                        {copiedField === 'reg' ? lp.copiedText : lp.copyBtn}
+                      </button>
+                    </div>
+
+                    <div className="rounded-3xl bg-gradient-to-r from-sapphire to-[#102544] text-white p-5 flex items-center justify-between gap-4 shadow-sm">
+                      <div>
+                        <p className="text-xs text-goldSoft font-semibold">{lp.loginCodeLabel}</p>
+                        <p className="font-mono text-base sm:text-lg font-extrabold tracking-wider mt-1">
+                          {loggedInUser.loginCode}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleCopyCode(loggedInUser.loginCode, 'log')}
+                        className="px-4 py-2 rounded-full bg-antiqueGold text-crimsonDeep text-xs font-bold shrink-0 hover:brightness-105"
+                      >
+                        {copiedField === 'log' ? lp.copiedText : lp.copyBtn}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Competition Details & Categories */}
+                <div className="space-y-3">
+                  <h3 className="font-serif text-xl font-bold text-crimson">{lp.competitionsTitle}</h3>
+                  {publishedCompetitions.length === 0 ? (
+                    <div className="rounded-3xl bg-alabaster border border-antiqueGold/50 p-6 text-center space-y-1.5">
+                      <span className="inline-block px-3.5 py-1 rounded-full bg-goldSoft text-crimson text-xs font-bold">
+                        {lp.comingSoonTitle}
+                      </span>
+                      <p className="font-serif text-2xl font-bold text-crimson">{lp.comingSoonTitle}</p>
+                      <p className="text-xs sm:text-sm text-stoneMuted max-w-xl mx-auto">
+                        {lp.comingSoonDesc}
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {publishedCompetitions.map((comp) => (
+                        <div key={comp.id} className="rounded-3xl bg-alabaster border border-hairline p-5 space-y-2.5">
+                          <span className="inline-block px-3 py-0.5 rounded-full bg-goldSoft text-crimson text-[11px] font-bold">
+                            {comp.category}
+                          </span>
+                          <h4 className="font-serif text-lg font-bold text-crimson">{comp.title}</h4>
+                          {comp.details && (
+                            <p className="text-xs sm:text-sm text-charcoal/85 leading-relaxed">{comp.details}</p>
+                          )}
+                          {comp.link && (
+                            <div className="pt-1">
+                              <a
+                                href={comp.link}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-block px-4 py-2 rounded-full bg-crimson text-white text-xs font-bold hover:bg-crimsonDeep"
+                              >
+                                {lp.openLinkBtn} →
+                              </a>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </section>
 
           {/* 1. Social Media Live Wall */}
           <section className="rounded-[2rem] bg-white/95 border border-hairline p-6 sm:p-9 shadow-sm space-y-5">
@@ -3456,7 +4311,6 @@ Munneruvin`;
       const activeNavItem = t.nav.find((n) => n.id === activeTab) || t.nav[0];
       const activeIdx = t.nav.findIndex((n) => n.id === activeTab);
 
-      // Pure continuous Latin marquee stream (independent of site language toggle)
       const marqueeSequence = [...MARQUEE_LATIN_ITEMS, ...MARQUEE_LATIN_ITEMS];
 
       return (
@@ -3464,7 +4318,6 @@ Munneruvin`;
           {/* Top Continuous Single-Direction Latin Marquee + Language Switcher */}
           <div className="bg-gradient-to-r from-crimsonDeep via-[#5A1125] to-sapphire text-white text-xs border-b border-antiqueGold/35">
             <div className="max-w-7xl mx-auto px-3 sm:px-6 py-2 flex items-center justify-between gap-3">
-              {/* Continuous Single-Direction Moving Latin Marquee */}
               <div className="marquee-wrapper flex-1 overflow-hidden relative py-0.5">
                 <div className="marquee-track">
                   {marqueeSequence.map((text, idx) => (
@@ -3514,7 +4367,6 @@ Munneruvin`;
           {/* Sticky Glass Navigation Header */}
           <header className="sticky top-0 z-40 bg-ivoryGlass backdrop-blur-xl border-b border-hairline shadow-xs">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
-              {/* Brand with Permanent CML Logo */}
               <button
                 type="button"
                 onClick={() => navigateTo('sanctuary')}
