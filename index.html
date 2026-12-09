@@ -87,6 +87,13 @@
     .hero-art-enter {
       animation: artDissolve 0.85s ease-out forwards;
     }
+    @keyframes smoothCrossFade {
+      0% { opacity: 0; transform: scale(0.985); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    .hero-art-smooth {
+      animation: smoothCrossFade 1.25s cubic-bezier(0.33, 1, 0.68, 1) forwards;
+    }
   </style>
 </head>
 <body class="bg-parchment text-slateInk antialiased selection:bg-burgundy selection:text-white">
@@ -132,6 +139,10 @@
       sacredHeartOfJesus: 'secred heart of jesus.png',
       blessedVirginMary: 'st mary.png',
       stJoseph: 'st joseph.png',
+      founders: {
+        josephMaliparampil: 'fr-joseph-maliparampil.png',
+        abrahamPallattukunnel: 'pc-abraham-pallattukunnel.jpg'
+      },
       pdf2025: 'CML-Guidelines-2025-2026.pdf',
       pdf2026: 'CML-Guidelines-2026-2027.pdf',
       intercessors: {
@@ -1691,7 +1702,7 @@ Munneruvin`;
             { role: 'രൂപതാ ജനറൽ സെക്രട്ടറി', name: 'ജെറി ജി. അറയ്ക്കൽ' },
             { role: 'രൂപതാ അസിസ്റ്റന്റ് സെക്രട്ടറി', name: 'ആബേൽ മാത്യു' }
           ],
-          unitSectionTitle: 'ശാഖ സെക്രട്ടറിയേറ്റ് — മേക്കടമ്പ് ശാഖ',
+          unitSectionTitle: 'ശാഖ സെക്രട്ടറിയേറ്റ് — മേക്കടമ്പ് ശാഖ (CML046)',
           unitSectionSubtitle: 'വിശുദ്ധ യൂദാശ്ലീഹാ സീറോ-മലബാർ കത്തോലിക്കാ ദേവാലയം, മേക്കടമ്പ് ശാഖാ നേതൃത്വം',
           secretariatLabel: 'ശാഖ സെക്രട്ടറിയേറ്റ് — ഡയറക്ടർ, അസിസ്റ്റന്റ് ഡയറക്ടർ & പ്രസിഡന്റ് / ട്രഷറർ',
           unitSecretariat: [
@@ -1948,18 +1959,18 @@ Munneruvin`;
               passwordPh: 'മാസം.തീയതി.വർഷം'
             },
             classOptions: [
-              'ക്ലാസ് ഒന്ന്',
-              'ക്ലാസ് രണ്ട്',
-              'ക്ലാസ് മൂന്ന്',
-              'ക്ലാസ് നാല്',
-              'ക്ലാസ് അഞ്ച്',
-              'ക്ലാസ് ആറ്',
-              'ക്ലാസ് ഏഴ്',
-              'ക്ലാസ് എട്ട്',
-              'ക്ലാസ് ഒൻപത്',
-              'ക്ലാസ് പത്ത്',
-              'ക്ലാസ് പതിനൊന്ന്',
-              'ക്ലാസ് പന്ത്രണ്ട്',
+              'ക്ലാസ് 1',
+              'ക്ലാസ് 2',
+              'ക്ലാസ് 3',
+              'ക്ലാസ് 4',
+              'ക്ലാസ് 5',
+              'ക്ലാസ് 6',
+              'ക്ലാസ് 7',
+              'ക്ലാസ് 8',
+              'ക്ലാസ് 9',
+              'ക്ലാസ് 10',
+              'ക്ലാസ് 11',
+              'ക്ലാസ് 12',
               'അധ്യാപകർ',
               'ഇടവകക്കാർ'
             ],
@@ -2286,7 +2297,7 @@ Munneruvin`;
       useEffect(() => {
         const timer = setInterval(() => {
           setSlideIdx((prev) => (prev + 1) % slides.length);
-        }, 5000);
+        }, 6800);
         return () => clearInterval(timer);
       }, [slides.length]);
 
@@ -2303,7 +2314,7 @@ Munneruvin`;
                   key={currentSlide.key}
                   src={currentSlide.src}
                   alt=""
-                  className="hero-art-enter max-h-full max-w-full object-contain drop-shadow-[0_14px_30px_rgba(30,58,95,0.16)] rounded-2xl"
+                  className="hero-art-smooth max-h-full max-w-full object-contain drop-shadow-[0_14px_30px_rgba(30,58,95,0.16)] rounded-2xl"
                   fallback={<LittleFlowerCrest className="w-24 h-24" />}
                 />
               </div>
@@ -2524,22 +2535,47 @@ Munneruvin`;
 
           {/* Founders Cards */}
           <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {m.founders.map((f) => (
-              <div key={f.name} className="rounded-3xl bg-white border border-borderWarm p-6 sm:p-7 shadow-xs">
-                <span className="inline-block px-3.5 py-0.5 rounded-full bg-burgundy text-white text-xs font-bold mb-2">
-                  {f.tag}
-                </span>
-                <h3 className="font-serif text-2xl font-bold text-burgundy">{f.name}</h3>
-                <dl className="mt-4 space-y-2 text-sm border-t border-borderWarm pt-3">
-                  {f.rows.map(([k, v]) => (
-                    <div key={k} className="flex justify-between gap-4">
-                      <dt className="text-mutedInk">{k}</dt>
-                      <dd className="font-semibold text-slateInk text-right">{v}</dd>
+            {m.founders.map((f, idx) => {
+              const founderPhoto =
+                idx === 0
+                  ? ASSETS.founders.josephMaliparampil
+                  : ASSETS.founders.abrahamPallattukunnel;
+              return (
+                <div key={f.name} className="rounded-3xl bg-white border border-borderWarm p-6 sm:p-7 shadow-xs space-y-4">
+                  <div className="flex flex-col sm:flex-row items-start gap-4">
+                    <div className="w-24 h-30 sm:w-28 sm:h-36 rounded-2xl overflow-hidden border-2 border-goldAccent/70 bg-gradient-to-b from-goldTint/70 to-parchment shrink-0 flex items-center justify-center shadow-inner">
+                      <SmartImage
+                        src={founderPhoto}
+                        alt={f.name}
+                        className="w-full h-full object-cover object-top"
+                        fallback={
+                          <div className="flex flex-col items-center justify-center text-center px-2 text-burgundy">
+                            <SacredCross className="w-7 h-7 text-goldAccent mb-1" />
+                            <span className="text-[10px] font-bold text-mutedInk leading-tight">
+                              {f.tag}
+                            </span>
+                          </div>
+                        }
+                      />
                     </div>
-                  ))}
-                </dl>
-              </div>
-            ))}
+                    <div className="flex-1 min-w-0">
+                      <span className="inline-block px-3.5 py-0.5 rounded-full bg-burgundy text-white text-xs font-bold mb-2">
+                        {f.tag}
+                      </span>
+                      <h3 className="font-serif text-2xl font-bold text-burgundy leading-snug">{f.name}</h3>
+                    </div>
+                  </div>
+                  <dl className="space-y-2 text-sm border-t border-borderWarm pt-3">
+                    {f.rows.map(([k, v]) => (
+                      <div key={k} className="flex justify-between gap-4">
+                        <dt className="text-mutedInk">{k}</dt>
+                        <dd className="font-semibold text-slateInk text-right">{v}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              );
+            })}
           </section>
 
           {/* Patrons Summary & Motto/Slogan/Emblem */}
